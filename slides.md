@@ -12,6 +12,8 @@ colorSchema: light
 
 確率論の道具と集中不等式
 
+コード：[Google Colab](https://colab.research.google.com/drive/1aaVLoBP3D-mkQHRf4ufeby1vO8_5_rzO?usp=sharing)
+
 用語・表記：[メインスライド](https://syuntoku14.github.io/Foundations-of-RL)を参照
 
 <!--
