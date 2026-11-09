@@ -26,9 +26,10 @@ hideInToc: true
 <br>
 
 <div style="border: 2px solid #000; padding-top: 1px; padding-left: 10px; margin-top: 5px; background-color: #ffffe0;">
+
 🤔 次状態のサンプルの標本平均を使って$P$を推定してみよう．
 
-1. 各$(s, a)\in \mathcal{S}\times\mathcal{A}$に対して，シミュレータから次状態$s'$を$N$個サンプルする．$(s'_1, s'_2, \ldots, s'_N)$
+1. 各$(s,a)$を指定し，$P(\cdot\mid s,a)$から次状態$(s'_1,\ldots,s'_N)$を独立にサンプルする．
 2. 集めたサンプルで「$(s, a)$から$s'$への遷移確率」を推定する：
 $$
 \widehat{P}(s' \rvert s, a) = \frac{1}{N} \sum_{i=1}^N \mathbb{I}[s'=s'_i]
@@ -40,7 +41,7 @@ $$
 
 ---
 
-次回扱うが，このように「推定した$\hat{P}$を使って$\pi^\star$を求める手法」を**モデルベース強化学習**と呼ぶ．
+次回扱うが，このように「推定したモデル$\hat{P}$を利用して$\pi^\star$を求める手法」を**モデルベース強化学習**と呼ぶ．
 
 ところで...
 - 🤔 $P$は推定できそうだが，どれくらいのサンプル数$N$があれば$P$を推定できるだろうか？
@@ -97,12 +98,12 @@ $$
 ## 中心極限定理
 
 大数の法則は「標本平均$\hat{\mu}_N$が母平均$\mu$に収束する」ことを保証する．
-しかし，「どれくらいの速さで$S_N-\mu$が$0$に近づくのか？」はわからない．
+しかし，「どれくらいの速さで$\hat{\mu}_N-\mu$が$0$に近づくのか？」はわからない．
 これを調べるために，**中心極限定理**を紹介する．証明は省略．
 
 <div style="border: 2px solid #000; padding-top: 1px; padding-left: 10px; margin-top: 5px; background-color: rgb(220, 241, 255);">
 
-**補題（中心極限定理）**：$X_1, X_2, \ldots, X_N$を平均$\mu$かつ分散$\sigma^2$の独立同分布な確率変数とする．\
+**補題（中心極限定理）**：$X_1, X_2, \ldots$を平均$\mu$，分散$0<\sigma^2<\infty$の独立同分布な確率変数とする．\
 その総和と正規化された総和を
 $$
 S_N \coloneqq \sum_{i=1}^N X_i
@@ -117,7 +118,7 @@ $$
 
 <div style="font-size: 0.7em; text-align: left; position: absolute; bottom: 5px; left: 20px;">
 
-[1] 確率変数の列$X_1, X_2, \ldots: \Omega \to \mathbb{R}$が確率変数$X: \Omega \to \mathbb{R}$に**分布収束**するとは，任意の連続点$x \in \mathbb{R}$に対して$\lim_{N\to\infty} \mathbb{P}(X_N \leq x) = \mathbb{P}(X \leq x)$が成り立つことを意味する．詳しくは[WIIS](https://wiis.info/math/probability/asymptotic-theory/convergence-in-distribution-of-sequence-of-random-variables/)を参照．簡単に言えば，$X_N$の確率分布が$X$の確率分布に近づくことを意味する．
+[1] 確率変数の列$X_1, X_2, \ldots: \Omega \to \mathbb{R}$が確率変数$X: \Omega \to \mathbb{R}$に**分布収束**するとは，$X$の累積分布関数の任意の連続点$x \in \mathbb{R}$に対して$\lim_{N\to\infty} \mathbb{P}(X_N \leq x) = \mathbb{P}(X \leq x)$が成り立つことを意味する．詳しくは[WIIS](https://wiis.info/math/probability/asymptotic-theory/convergence-in-distribution-of-sequence-of-random-variables/)を参照．簡単に言えば，$X_N$の確率分布が$X$の確率分布に近づくことを意味する．
 
 </div>
 
@@ -125,18 +126,18 @@ $$
 
 **使用例**：中心極限定理を使って，標本平均による遷移確率の推定$\widehat{P}$の推定精度を評価しよう．
 
-遷移$(s, a)\to s'$について，$N$個のサンプルを使った遷移確率の推定誤差を$X_N$とする<sup>[1]</sup>：
+遷移$(s,a)\to s'$を固定し，$p=P(s'\mid s,a)$とする．$N$個のサンプルによる推定誤差を$X_N$とおく：
 $$
 X_N \coloneqq \widehat{P}(s' \rvert s, a) - P(s' \rvert s, a) = \frac{1}{N} \sum_{i=1}^N \mathbb{I}[s'=s'_i] - P(s' \rvert s, a)
 $$
 
-中心極限定理より<sup>[1]</sup>，$N$が十分大きいとき
+中心極限定理より<sup>[1]</sup>，$N\to\infty$で
 $$
 \sqrt{N}\,X_N = \sqrt{N}\bigl(\widehat{P}(s'\rvert s,a)-P(s'\rvert s,a)\bigr) \xrightarrow{d} \mathcal{N}\bigl(0,\;P(s'\rvert s,a)(1-P(s'\rvert s,a))\bigr).
 $$
-したがって，$\hat{P}(s'\rvert s,a)-P(s'\rvert s,a)$は$\mathcal{N}(0,\;P(s'\rvert s,a)(1-P(s'\rvert s,a))/N)$に従うと近似できる．正規分布表を使って，95%信頼区間を作ると，次のように書ける：
+十分大きい$N$では，誤差$X_N$の分布を$\mathcal{N}(0,p(1-p)/N)$で近似できる．正規分布表から，推定誤差を次のように評価できる：
 $$
-\widehat{P}(s'\rvert s,a) \approx P(s'\rvert s,a) \pm z\sqrt{\frac{P(s'\rvert s,a)(1-P(s'\rvert s,a))}{N}}  \quad \text{ここで } z \approx 1.96
+\mathbb{P}\left(|X_N| \leq 1.96\sqrt{\frac{p(1-p)}{N}}\right) \approx 0.95
 $$
 
 <div style="font-size: 0.7em; text-align: left; position: absolute; bottom: 5px; left: 20px;">
@@ -149,7 +150,7 @@ $$
 
 ## Hoeffdingの不等式
 
-中心極限定理は$S_N = X_1 + \cdots + X_N$ を近似して推定する手法．\
+中心極限定理は，正規化した和の分布を正規分布で近似する根拠を与える定理．\
 しかし，これは「十分大きい$N$」で成り立つ近似であり，小さい$N$のときは精度が落ちる．
 
 🤔 例えば実世界の少ないデータで何かを推定しようとしたときに困る... 強化学習ではよくあること．
@@ -214,7 +215,7 @@ $$
 \mathbb{P}(X \geq \varepsilon)=\mathbb{P}\left(\exp(\lambda X) \geq \exp(\lambda \varepsilon)\right) \leq \frac{\mathbb{E} \exp(\lambda X)}{\exp(\lambda \varepsilon)} \leq \exp \left(-\lambda \varepsilon+\frac{\sigma^2 \lambda^2}{2}\right)
 $$
 
-左辺を$\lambda$について最小化して，$\lambda = \frac{\varepsilon}{\sigma^2}$を代入すると，
+右辺を$\lambda$について最小化して，$\lambda = \frac{\varepsilon}{\sigma^2}$を代入すると，
 $$
 \mathbb{P}(X \geq \varepsilon) \leq \exp \left(-\frac{\varepsilon^2}{2 \sigma^2}\right)
 \quad \text{つまり，正方向に大きな値を取る確率が急速に減少する．}
@@ -282,11 +283,11 @@ Hoeffdingの不等式は次のSubgaussianの性質を使えばすぐに証明で
 
 <div style="border: 2px solid #000; padding-top: 1px; padding-left: 10px; margin-top: 5px; background-color: rgb(220, 241, 255);">
 
-**補題（Subgaussianの性質２）** 平均0の確率変数$X, X_1, X_2$,がそれぞれ$\sigma, \sigma_1, \sigma_2$-subgaussianであるとき，
+**補題（Subgaussianの性質２）** 平均0の確率変数$X, X_1, X_2$がそれぞれ$\sigma, \sigma_1, \sigma_2$-subgaussianであるとき，
 
 1. $X$の分散は$\sigma^2$以下である：$\mathbb{V}(X) \leq \sigma^2$
 2. 任意の$c \in \mathbb{R}$に対して，$cX$は$|c|\sigma$-subgaussianである
-3. $X_1 + X_2$は$\sqrt{\sigma_1^2 + \sigma_2^2}$-subgaussianである．証明は省略．
+3. $X_1$と$X_2$が独立なら，$X_1 + X_2$は$\sqrt{\sigma_1^2 + \sigma_2^2}$-subgaussianである．証明は省略．
 
 </div>
 
@@ -302,7 +303,7 @@ $$
 
 <div style="border: 2px solid #000; padding-top: 1px; padding-left: 10px; margin-top: 5px;">
 
-1. 各$(s, a)\in \mathcal{S}\times\mathcal{A}$に対して，シミュレータから次状態$s'$を$N$個サンプルする．$(s'_1, s'_2, \ldots, s'_N)$
+1. 各$(s,a)$を指定し，$P(\cdot\mid s,a)$から次状態$(s'_1,\ldots,s'_N)$を独立にサンプルする．
 2. 集めたサンプルで「$(s, a)$から$s'$への遷移確率」を推定する：
 $$
 \widehat{P}(s' \rvert s, a) = \frac{1}{N} \sum_{i=1}^N \mathbb{I}[s'=s'_i]
@@ -311,7 +312,7 @@ $$
 🤔 このとき，$N$がどれくらい大きければ，$\widehat{P}$は$P$に近くなるだろうか？例えば，どんな$N$なら
 $$
 \mathbb{P}\left(
- \forall (s, a, s') \in \mathcal{S}\times\mathcal{A}\times\mathcal{S}; 
+ \exists (s, a, s') \in \mathcal{S}\times\mathcal{A}\times\mathcal{S}; 
   |\widehat{P}(s'\rvert s,a)-P(s'\rvert s,a)| \geq \varepsilon\right) \leq \delta
 $$
 が成り立つだろうか？<sup>[1]</sup>
@@ -320,21 +321,21 @@ $$
 
 <div style="font-size: 0.7em; text-align: left; position: absolute; bottom: 5px; left: 20px;">
 
-[1] つまり，確率$1-\delta$で，すべての$(s, a, s')$に対して推定誤差が$\varepsilon$以下になるような$N$を求めようとしている．
+[1] つまり，確率$1-\delta$以上で，すべての$(s, a, s')$に対して推定誤差が$\varepsilon$以下になるような$N$を求めようとしている．
 
 </div>
 
 ---
 
-まず，すべての$(s, a, s')$ではなく，ある1つの$(s, a, s')$にHoeffdingを使うことを考えてよう<sup>[1]</sup>．Hoeffdingは$X_i - 平均$が$\sigma$-subgaussianである独立な確率変数に対して成り立つ．
-我々が考える推定器$\hat{P}(s' \mid s, a)$は$X_i = \mathbb{I}[s'=s'_i]$の標本平均である．ここで，$X_i$は$1/2$-subgaussianであることが次の補題からわかる．
+まず，すべての$(s, a, s')$ではなく，ある1つの$(s, a, s')$にHoeffdingを使うことを考えてみよう<sup>[1]</sup>．Hoeffdingは$X_i - 平均$が$\sigma$-subgaussianである独立な確率変数に対して成り立つ．
+我々が考える推定器$\hat{P}(s' \mid s, a)$は$X_i = \mathbb{I}[s'=s'_i]$の標本平均である．次の補題から，$X_i-\mathbb{E}[X_i]$は$1/2$-subgaussianである．
 
 <div style="border: 2px solid #000; padding-top: 1px; padding-left: 10px; margin-top: 5px; background-color: rgb(220, 241, 255);">
 
 **補題（色々なSubgaussian変数）**
 
 - $X$が平均0かつ分散$\sigma^2$のガウス分布に従うなら，$X$は$\sigma$-subgaussianである．
-- $X$が平均$0$かつ確率1で$X \in [a, b]$の範囲にあるなら<sup>[2]</sup>，$X$は$\frac{b-a}{2}$-subgaussianである．
+- $X$が平均$0$かつ確率1で$X \in [a, b]$の範囲にあるなら，$X$は$\frac{b-a}{2}$-subgaussianである．
 
 </div>
 
@@ -346,7 +347,7 @@ $$
 
 <div style="font-size: 0.7em; text-align: left; position: absolute; bottom: 5px; left: 20px;">
 
-[1] Union boundのページを思い出そう．「すべての$(s, a, s')$」を「４月のすべての日」と置き換えれば，Union Boundのページで説明した例と同じ状況だ．ここでは，すべての$(s, a, s')$に対して，「悪い事象（推定誤差が$\varepsilon$以上）」を回避したい．まず，「ある1つの$(s, a, s')$に対して悪い事象が起きる確率」を評価し，その後Union Boundを使って「すべての$(s, a, s')$に対して悪い事象が起きる確率」を上から抑えるのが自然な流れだ．\
+[1] Union boundのページを思い出そう．「すべての$(s, a, s')$」を「４月のすべての日」と置き換えれば，Union Boundのページで説明した例と同じ状況だ．ここでは，どの$(s,a,s')$でも「悪い事象（推定誤差が$\varepsilon$以上）」が起きないようにしたい．まず，「ある1つの$(s, a, s')$に対して悪い事象が起きる確率」を評価し，その後Union Boundを使って「少なくとも1つの$(s,a,s')$で悪い事象が起きる確率」を上から抑えるのが自然な流れだ．\
 [2] 今回のように，一つの事象を指定するとき，「固定された〜」と表現する．
 
 </div>
@@ -357,13 +358,13 @@ $$
 $$
 \mathbb{P}(|\widehat{P}(s'\rvert s,a)-P(s'\rvert s,a)| \geq \varepsilon) \leq 2\exp\left(-2N\varepsilon^2\right)
 $$
-は，固定された$(s, a, s')$について成立するが，すべての$(s, a, s')$に対して同時に成立することは保証されない<sup>[1]</sup>．
+は，各$(s,a,s')$の誤差確率を抑えるが，「どれか1つでも誤差が大きい確率」はまだ評価していない<sup>[1]</sup>．
 そこで，Union Boundを使おう．
 
 $$
 \begin{aligned}
 &\mathbb{P}\left(
-  \forall (s, a, s') \in \mathcal{S}\times\mathcal{A}\times\mathcal{S}; 
+  \exists (s, a, s') \in \mathcal{S}\times\mathcal{A}\times\mathcal{S}; 
   |\widehat{P}(s'\rvert s,a)-P(s'\rvert s,a)| \geq \varepsilon\right)\\
 \leq &
 \sum_{(s, a, s') \in \mathcal{S}\times\mathcal{A}\times\mathcal{S}}
@@ -377,6 +378,8 @@ $$
 $$
 N \geq \frac{1}{2\varepsilon^2}\log\frac{2|\mathcal{S}|^2|\mathcal{A}|}{\delta}
 $$
+
+$N$は各状態・行動対あたりの数で，総サンプル数は$|\mathcal S||\mathcal A|N$．ここで$0<\delta<1$，$\log$は自然対数．
 
 
 <div style="font-size: 0.7em; text-align: left; position: absolute; bottom: 5px; left: 20px;">
@@ -395,8 +398,8 @@ $$
 
 💻 例：新しい推薦アルゴリズム（B）は，既存のアルゴリズム（A）よりもクリック率を改善するか？
 
-- グループAには既存のアルゴリズムを，グループBには新しい推薦アルゴリズムを提示する．
-- 各ユーザーについて，クリックしたら$1$，しなければ$0$を記録する（ベルヌーイ確率変数）．
+- ユーザーを無作為にA，Bへ割り付け，Aには既存，Bには新しい推薦アルゴリズムを提示する．
+- クリックを1，非クリックを0とし，各群内で独立同分布のベルヌーイ確率変数として扱う．
 - グループA，Bの真のクリック率をそれぞれ $p_A, p_B \in [0, 1]$ とする．
 - グループA, Bでそれぞれ$N$人ずつのユーザーからサンプルし，標本平均 $\hat{p}_A, \hat{p}_B$ を計算する．\
 $X_i$と$Y_i$をそれぞれグループA, Bの$i$番目のユーザーのクリック（0 or 1）として，
@@ -415,9 +418,9 @@ $$
 $$
 \Delta \coloneqq p_B - p_A, \qquad \hat{\Delta} \coloneqq \hat{p}_B - \hat{p}_A
 $$
-🤔 $\Delta > 0$ならば，Bの方がAよりもクリック率が高いことを意味する．$\Delta > 0$であることを正しく評価するためには，どれくらいのサンプル数$N$が必要だろうか？
-
-前ページの補題より$X_i-p_A$と$Y_i-p_B$はともに$1$-subgaussian．よって，Hoeffdingの不等式から，
+🤔 $\Delta>0$ならばBのクリック率が高い．
+$\Delta > 0$であることを正しく評価するためには，どれくらいのサンプル数$N$が必要だろうか？
+先の有界変数の補題より，$X_i-p_A$と$Y_i-p_B$はともに$1/2$-subgaussian．よって，Hoeffdingの不等式から，
 $$
 \mathbb{P}\left(|\hat{p}_A - p_A| \geq \frac{\varepsilon}{2}\right) \leq 2\exp\left(-\frac{N\varepsilon^2}{2}\right),
 \qquad
@@ -425,11 +428,11 @@ $$
 \quad \forall \varepsilon > 0
 $$
 
-Union Boundより，上の2つの事象のいずれかが起きる確率は，$4\exp(-N\varepsilon^2/2)$以下． 三角不等式から
+Union Boundより，上の2つの事象のいずれかが起きる確率は，$4\exp(-N\varepsilon^2/2)$以下．両群の誤差がそれぞれ$\varepsilon/2$未満なら，三角不等式から
 $$
 |\hat{\Delta}-\Delta| = |(\hat{p}_B-p_B)-(\hat{p}_A-p_A)| \leq |\hat{p}_B-p_B|+|\hat{p}_A-p_A| < \varepsilon
 $$
-であることと合わせて，次が得られる<sup>[1]</sup>：
+が成り立つので，次が得られる<sup>[1]</sup>：
 $$
 \mathbb{P}\left(|\hat{\Delta}-\Delta| \geq \varepsilon\right) \leq 4\exp\left(-\frac{N\varepsilon^2}{2}\right)
 $$
@@ -442,18 +445,18 @@ $$
 
 ---
 
-得られた不等式を$\delta$について解くと，「確率$1-\delta$以上で$|\hat{\Delta}-\Delta| < \varepsilon$」を保証するために必要なサンプル数は
+右辺が$\delta$以下となる条件を$N$について解くと，「確率$1-\delta$以上で$|\hat{\Delta}-\Delta|<\varepsilon$」を保証する十分条件は
 $$
 N \geq \frac{2}{\varepsilon^2}\log\frac{4}{\delta}
 $$
 
 <div style="border: 2px solid #000; padding-top: 1px; padding-left: 10px; margin-top: 5px; background-color: #ffffe0;">
 
-**具体例：** 改善効果を$\varepsilon=0.02$の精度で，$\delta=0.05$（信頼度95%）で検出したいなら，
+**具体例：** 改善効果を誤差$\varepsilon=0.02$未満，$\delta=0.05$（信頼度95%）で推定したいなら，
 $$
-N \geq \frac{2}{0.02^2}\log\frac{4}{0.05} \approx 5000 \times 1.9 \approx 9{,}500
+N \geq \frac{2}{0.02^2}\log\frac{4}{0.05} = 5000\log 80 \approx 21{,}910.13
 $$
-より，各グループ**約10,000人**ずつのユーザーが必要になる．
+より，各群 **21,911人以上（約22,000人）** 集めれば，この精度を保証できる．
 
 </div>
 
